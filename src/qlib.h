@@ -1,0 +1,116 @@
+/*=============================================================================
+ * QLib - qlib.h
+ * Single-header C99 utility library (currently: fixed-width aliases & Lists).
+ * Requires: <stdlib.h>, <stdint.h>, <stddef.h>.
+ * Usage: define QLib_Implementation in ONE .c file before #include "qlib.h".
+ *
+ * Copyright (c) 2026 Qunerum
+ * SPDX-License-Identifier: MIT
+ *=============================================================================
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ *===========================================================================*/
+
+#ifndef QUNERUM_QLIB_H // > QLib >
+#define QUNERUM_QLIB_H
+
+#include <stdlib.h>
+#include <stdint.h>
+#include <stddef.h>
+
+typedef unsigned int uint;
+typedef uint8_t      uint8;
+typedef uint16_t     uint16;
+typedef uint32_t     uint32;
+typedef uint64_t     uint64;
+typedef int8_t       int8;
+typedef int16_t      int16;
+typedef int32_t      int32;
+typedef int64_t      int64;
+typedef uint8        byte;
+
+typedef size_t       sizet;
+
+#define QLib_Lists
+#ifdef QLib_Lists // > Lists >
+	// QLib_List , QLib_List_Add , QLib_List_Get , QLib_List_Set , QLib_List_SetCapacity
+	typedef struct {
+		sizet dataSize;
+		uint capacity, length;
+		void* data;
+	} __QLib_Struct_List;
+	__QLib_Struct_List __QLib_List_Create(const sizet dataSize, const uint capacity) // > List create >
+	#ifdef QLib_Implementation // > QLib implementation >
+	{
+		__QLib_Struct_List self = {0};
+		self.dataSize = dataSize;
+		self.capacity = capacity;
+		self.length = 0;
+		self.data = (capacity > 0 && dataSize > 0) ? calloc(capacity, dataSize) : NULL;
+		return self;
+	}
+	#else
+	;
+	#endif // < QLib implementation <
+	#define __QLib_List_Init(n, t, c) __QLib_Struct_List n = __QLib_List_Create(sizeof(t), (c))
+	#define __QLib_Get_List_Macro(_1, _2, _3, NAME, ...) NAME
+	#define __QLib_List_2(n, t)       __QLib_List_Init(n, t, 0)
+	#define __QLib_List_3(n, t, c)    __QLib_List_Init(n, t, (c))
+	#define QLib_List(...) __QLib_Get_List_Macro(__VA_ARGS__, __QLib_List_3, __QLib_List_2)(__VA_ARGS__) // < List create <
+	void __QLib_List_Add(__QLib_Struct_List* list, const void* value) // > List add >
+	#ifdef QLib_Implementation // > QLib implementation >
+	{
+		if (!list || !value || list->dataSize == 0) return;
+		if (list->length >= list->capacity) {
+			uint newCap = (list->capacity == 0) ? 4 : list->capacity * 2;
+			if (newCap > SIZE_MAX / list->dataSize) return;
+			void* newData = realloc(list->data, (sizet)newCap * list->dataSize);
+			if (!newData) return; list->data = newData;
+			list->capacity = newCap;
+		}
+		uint8* dst = (uint8*)list->data + ((sizet)list->length * list->dataSize);
+		const uint8* src = (const uint8*)value;
+		for (sizet i = 0; i < list->dataSize; i++) dst[i] = src[i];
+		list->length++;
+	}
+	#else
+	;
+	#endif // < QLib implementation <
+	#define QLib_List_Add(n, t, v) __QLib_List_Add(&n, &(t){(v)}) // < List add <
+	void* __QLib_List_Get(__QLib_Struct_List* list, const uint index)
+	#ifdef QLib_Implementation // > QLib implementation >
+	{
+		if (!list || !list->data || list->length <= index) return NULL;
+		return (uint8*)list->data + ((sizet)index * list->dataSize);
+	}
+	#else
+	;
+	#endif // < QLib implementation <
+	#define QLib_List_Get(n, t, i) (*(t*)__QLib_List_Get(&(n), (i))) // < List get <
+	void __QLib_List_Set(__QLib_Struct_List* list, const uint index, void* value) // > List set >
+	#ifdef QLib_Implementation // > QLib implementation >
+	{
+		if (!list || !list->data || !value || list->dataSize == 0 || index >= list->length) return;
+		uint8* dst = (uint8*)list->data + ((sizet)index * list->dataSize);
+		const uint8* src = (const uint8*)value;
+		for (sizet i = 0; i < list->dataSize; i++) dst[i] = src[i];
+	}
+	#else
+	;
+	#endif // < QLib implementation <
+	#define QLib_List_Set(n, t, i, v) __QLib_List_Set(&(n), (i), &(t){(v)}) // < List set <
+
+
+#endif // < Lists <
+
+#endif // < QLib <
