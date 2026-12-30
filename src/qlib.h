@@ -109,7 +109,25 @@ typedef size_t       sizet;
 	;
 	#endif // < QLib implementation <
 	#define QLib_List_Set(n, t, i, v) __QLib_List_Set(&(n), (i), &(t){(v)}) // < List set <
-
+	void __QLib_List_SetCapacity(__QLib_Struct_List* list, const uint newCapacity) // > List set capacity >
+	#ifdef QLib_Implementation // > QLib implementation >
+	{
+		if (!list) return;
+		if (list->length > newCapacity) list->length = newCapacity;
+		list->capacity = newCapacity;
+		list->data = newCapacity > 0 ? calloc(newCapacity, list->dataSize) : NULL;
+	}
+	#else
+	;
+	#endif // < QLib implementation <
+	#define QLib_List_SetCapacity(n, nc) __QLib_List_SetCapacity(&(n), (nc)) // < List set capacity <
+	uint __QLib_List_GetCapacity(__QLib_Struct_List* list) // > List get capacity >
+	#ifdef QLib_Implementation // > QLib implementation >
+	{ return !list ? 0 : list->capacity; }
+	#else
+	;
+	#endif // < QLib implementation <
+	#define QLib_List_GetCapacity(n) __QLib_List_GetCapacity(&(n)) // < List get capacity <
 
 #endif // < Lists <
 

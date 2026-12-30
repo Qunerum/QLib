@@ -12,4 +12,7 @@ int main() {
 	printf("test[1] = %i\n", QLib_List_Get(test, int, 1));
 	QLib_List_Set(test, int, 1, 16);
 	printf("test[1] = %i\n", QLib_List_Get(test, int, 1));
+	printf("test.capacity = %u\n", QLib_List_GetCapacity(test));
+	QLib_List_SetCapacity(test, 10);
+	printf("test.capacity = %u\n", QLib_List_GetCapacity(test));
 }
