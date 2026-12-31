@@ -222,7 +222,7 @@ typedef size_t       sizet;
 	#define __QLib_List_Recreate_Init(n, t, c) __QLib_List_Recreate(&(n), sizeof(t), (c))
 	#define __QLib_List_Recreate_2(n, t)       __QLib_List_Recreate_Init(n, t, 0)
 	#define __QLib_List_Recreate_3(n, t, c)    __QLib_List_Recreate_Init(n, t, (c))
-	#define QLib_List_Recreate(...) __QLib_Get_List_Macro(__VA_ARGS__, __QLib_List_Recreate_3, __QLib_List_Recreate_2)(__VA_ARGS__) // < List create <
+	#define QLib_List_Recreate(...) __QLib_Get_List_Macro(__VA_ARGS__, __QLib_List_Recreate_3, __QLib_List_Recreate_2)(__VA_ARGS__) // < List recreate <
 
 #endif // < Lists <
 
