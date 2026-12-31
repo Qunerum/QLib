@@ -48,7 +48,7 @@ typedef size_t       sizet;
 #define QLib_Lists
 #ifdef QLib_Lists // > Lists >
 	/* QLib_List , QLib_List_Add , QLib_List_Get , QLib_List_Set , QLib_List_SetCapacity , QLib_List_GetCapacity
-	 * QLib_List_
+	 * QLib_List_RemoveAt , QLib_List_Recreate
 	 */
 	typedef struct {
 		sizet dataSize;
@@ -123,10 +123,23 @@ typedef size_t       sizet;
 	void __QLib_List_SetCapacity(__QLib_Struct_List* list, const uint newCapacity) // > List set capacity >
 	#ifdef QLib_Implementation // > QLib implementation >
 	{
-		if (!list) return;
-		if (list->length > newCapacity) list->length = newCapacity;
+		if (!list || list->dataSize == 0) return;
+		if (newCapacity == 0) {
+			free(list->data);
+			list->data = NULL;
+			list->capacity = 0;
+			list->length = 0;
+			#ifdef QLib_Lists_Logs
+			_print("List new capacity: %u", list->capacity);
+			#endif
+			return;
+		}
+		if (newCapacity > SIZE_MAX / list->dataSize) return;
+		void* newData = realloc(list->data, (sizet)newCapacity * list->dataSize);
+		if (!newData) return;
+		list->data = newData;
 		list->capacity = newCapacity;
-		list->data = newCapacity > 0 ? calloc(newCapacity, list->dataSize) : NULL;
+		if (list->length > newCapacity) list->length = newCapacity;
 		#ifdef QLib_Lists_Logs
 		_print("List new capacity: %u", list->capacity);
 		#endif
@@ -149,6 +162,33 @@ typedef size_t       sizet;
 	;
 	#endif // < QLib implementation <
 	#define QLib_List_Length(n) __QLib_List_Length(&n)
+	void __QLib_List_RemoveAt(__QLib_Struct_List* list, const int index) // > List remove at
+	#ifdef QLib_Implementation // > QLib implementation >
+	{
+		if (!list || !list->data || !list->dataSize || !list->length) return;
+		int signedIdx = index;
+		if (signedIdx < 0) signedIdx += (int)list->length;
+		if (signedIdx < 0 || (uint)signedIdx >= list->length) return;
+		const uint fi = (uint)signedIdx;
+		uint8* base = (uint8*)list->data;
+		const sizet ds = list->dataSize;
+		if (fi + 1 < list->length) {
+			const sizet tailCount = (sizet)(list->length - fi - 1);
+			uint8* dst = base + ((sizet)fi * ds);
+			const uint8* src = base + ((sizet)(fi + 1) * ds);
+			const sizet bytes = tailCount * ds;
+			for (sizet i = 0; i < bytes; i++) dst[i] = src[i];
+		}
+		list->length--;
+		#ifdef QLib_Lists_Logs
+		if (index < 0) _print("List element at index %u (%i) has been removed", fi, index);
+		else _print("List element at index %u has been removed", fi);
+		#endif
+	}
+	#else
+	;
+	#endif // < QLib implementation <
+	#define QLib_List_RemoveAt(n, i) __QLib_List_RemoveAt(&(n), (i)) // < List remove at <
 
 #endif // < Lists <
 
