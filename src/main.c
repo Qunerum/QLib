@@ -26,4 +26,7 @@ int main() {
 	QLib_List_RemoveAt(test, -4);
 	for (uint i = 0; i < QLib_List_Length(test); i++)
 		printf("test[%u] = %i\n", i, QLib_List_Get(test, int, i));
+	QLib_List_Recreate(test, uint8);
+	printf("test.length = %u\n", QLib_List_Length(test));
+	printf("test.capacity = %u\n", QLib_List_GetCapacity(test));
 }

@@ -48,7 +48,7 @@ typedef size_t       sizet;
 #define QLib_Lists
 #ifdef QLib_Lists // > Lists >
 	/* QLib_List , QLib_List_Add , QLib_List_Get , QLib_List_Set , QLib_List_SetCapacity , QLib_List_GetCapacity
-	 * QLib_List_RemoveAt , QLib_List_Recreate
+	 * QLib_List_RemoveAt , QLib_List_Clear , QLib_List_Recreate
 	 */
 	typedef struct {
 		sizet dataSize;
@@ -189,6 +189,40 @@ typedef size_t       sizet;
 	;
 	#endif // < QLib implementation <
 	#define QLib_List_RemoveAt(n, i) __QLib_List_RemoveAt(&(n), (i)) // < List remove at <
+	void __QLib_List_Clear(__QLib_Struct_List* list) // > List clear >
+	#ifdef QLib_Implementation // > QLib implementation >
+	{
+		if (!list) return;
+		list->length = 0;
+		#ifdef QLib_Lists_Logs
+		_print("List cleared (cap:%u;len:%u)", list->capacity, list->length);
+		#endif
+	}
+	#else
+	;
+	#endif // < QLib implementation <
+	#define QLib_List_Clear // < List <
+	void __QLib_List_Recreate(__QLib_Struct_List* list, const sizet newSize, const uint capacity) // > List recreate >
+	#ifdef QLib_Implementation // > QLib implementation >
+	{
+		if (!list || !newSize) return;
+		#ifdef QLib_Lists_Logs
+		_print("Recreating list from (ds:%zu;cap:%u;len:%u) to (ds:%zu;cap:%u;len:0)",
+			list->dataSize, list->capacity, list->length, newSize, capacity);
+		#endif
+		list->length = 0;
+		list->capacity = capacity;
+		list->dataSize = newSize;
+		if (list->data) free(list->data);
+		if (capacity) list->data = malloc(newSize * (sizet)capacity);
+	}
+	#else
+	;
+	#endif // < QLib implementation <
+	#define __QLib_List_Recreate_Init(n, t, c) __QLib_List_Recreate(&(n), sizeof(t), (c))
+	#define __QLib_List_Recreate_2(n, t)       __QLib_List_Recreate_Init(n, t, 0)
+	#define __QLib_List_Recreate_3(n, t, c)    __QLib_List_Recreate_Init(n, t, (c))
+	#define QLib_List_Recreate(...) __QLib_Get_List_Macro(__VA_ARGS__, __QLib_List_Recreate_3, __QLib_List_Recreate_2)(__VA_ARGS__) // < List create <
 
 #endif // < Lists <
 
