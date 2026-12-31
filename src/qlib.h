@@ -27,6 +27,10 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <stdio.h>
+
+#define QLib_Prefix "\033[1;38;5;242m[\033[1;38;5;219mQLib\033[1;38;5;242m]"
+#define _print(s, ...) printf(QLib_Prefix "\033[1;38;5;246m " s "\033[0m\n", ##__VA_ARGS__)
 
 typedef unsigned int uint;
 typedef uint8_t      uint8;
@@ -43,7 +47,9 @@ typedef size_t       sizet;
 
 #define QLib_Lists
 #ifdef QLib_Lists // > Lists >
-	// QLib_List , QLib_List_Add , QLib_List_Get , QLib_List_Set , QLib_List_SetCapacity
+	/* QLib_List , QLib_List_Add , QLib_List_Get , QLib_List_Set , QLib_List_SetCapacity , QLib_List_GetCapacity
+	 * QLib_List_
+	 */
 	typedef struct {
 		sizet dataSize;
 		uint capacity, length;
@@ -57,6 +63,9 @@ typedef size_t       sizet;
 		self.capacity = capacity;
 		self.length = 0;
 		self.data = (capacity > 0 && dataSize > 0) ? calloc(capacity, dataSize) : NULL;
+		#ifdef QLib_Lists_Logs
+		_print("Created new list (ds:%zu;cap:%u;len:%u)", self.dataSize, self.capacity, self.length);
+		#endif
 		return self;
 	}
 	#else
@@ -72,11 +81,13 @@ typedef size_t       sizet;
 	{
 		if (!list || !value || list->dataSize == 0) return;
 		if (list->length >= list->capacity) {
-			uint newCap = (list->capacity == 0) ? 4 : list->capacity * 2;
-			if (newCap > SIZE_MAX / list->dataSize) return;
-			void* newData = realloc(list->data, (sizet)newCap * list->dataSize);
-			if (!newData) return; list->data = newData;
-			list->capacity = newCap;
+			void* newData = realloc(list->data, (sizet)(list->length + 1) * list->dataSize);
+			if (!newData) return;
+			list->data = newData;
+			#ifdef QLib_Lists_Logs
+			_print("Changing list capacity from %u to %u", list->capacity, list->length + 1);
+			#endif
+			list->capacity = list->length + 1;
 		}
 		uint8* dst = (uint8*)list->data + ((sizet)list->length * list->dataSize);
 		const uint8* src = (const uint8*)value;
@@ -97,7 +108,7 @@ typedef size_t       sizet;
 	;
 	#endif // < QLib implementation <
 	#define QLib_List_Get(n, t, i) (*(t*)__QLib_List_Get(&(n), (i))) // < List get <
-	void __QLib_List_Set(__QLib_Struct_List* list, const uint index, void* value) // > List set >
+	void __QLib_List_Set(__QLib_Struct_List* list, const uint index, const void* value) // > List set >
 	#ifdef QLib_Implementation // > QLib implementation >
 	{
 		if (!list || !list->data || !value || list->dataSize == 0 || index >= list->length) return;
@@ -116,6 +127,9 @@ typedef size_t       sizet;
 		if (list->length > newCapacity) list->length = newCapacity;
 		list->capacity = newCapacity;
 		list->data = newCapacity > 0 ? calloc(newCapacity, list->dataSize) : NULL;
+		#ifdef QLib_Lists_Logs
+		_print("List new capacity: %u", list->capacity);
+		#endif
 	}
 	#else
 	;
@@ -128,6 +142,13 @@ typedef size_t       sizet;
 	;
 	#endif // < QLib implementation <
 	#define QLib_List_GetCapacity(n) __QLib_List_GetCapacity(&(n)) // < List get capacity <
+	uint __QLib_List_Length(__QLib_Struct_List* list)
+	#ifdef QLib_Implementation // > QLib implementation >
+	{ return !list ? 0 : list->length; }
+	#else
+	;
+	#endif // < QLib implementation <
+	#define QLib_List_Length(n) __QLib_List_Length(&n)
 
 #endif // < Lists <
 
