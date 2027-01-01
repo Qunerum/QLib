@@ -29,4 +29,5 @@ int main() {
 	QLib_List_Recreate(test, uint8);
 	printf("test.length = %u\n", QLib_List_Length(test));
 	printf("test.capacity = %u\n", QLib_List_GetCapacity(test));
+	QLib_List_Free(test);
 }
