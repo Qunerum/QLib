@@ -1,11 +1,16 @@
 #define QLib_Lists
 #define QLib_Lists_Logs
+#define QLib_Logs
 #define QLib_Implementation
 #include "qlib.h"
 
 #include <stdio.h>
 
 int main() {
+	QLib_Log("Test log");
+	QLib_Warn("Test warn");
+	QLib_Error("Test error");
+	QLib_Log("= = = > List test < = = =");
 	QLib_List(test, int);
 	QLib_List_Add(test, int, 21);
 	QLib_List_Add(test, int, 37);

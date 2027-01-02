@@ -24,7 +24,7 @@
 #ifndef QUNERUM_QLIB_H // > QLib >
 #define QUNERUM_QLIB_H
 
-#ifndef QLib_No_Stdlib
+#ifndef QLib_No_Stdlib // > No Stdlib >
 	#include <stdlib.h>
 	#define __ql_malloc__(s)     malloc(s)
 	#define __ql_calloc__(n, s)  calloc(n, s)
@@ -51,15 +51,14 @@
 	#else
 		#define __ql_free__(p) free(p)
 	#endif
-#endif
+#endif // < No Stdlib <
+#ifndef QLib_No_Stdio // > No Stdio >
 
-#include <stdint.h>
-#include <stddef.h>
+#endif // < No Stdio <
+
 #include <stdio.h>
 
-#define QLib_Prefix "\033[1;38;5;242m[\033[1;38;5;219mQLib\033[1;38;5;242m]"
-#define _print(s, ...) printf(QLib_Prefix "\033[1;38;5;246m " s "\033[0m\n", ##__VA_ARGS__)
-
+#include <stdint.h>
 typedef unsigned int uint;
 typedef uint8_t      uint8;
 typedef uint16_t     uint16;
@@ -70,10 +69,67 @@ typedef int16_t      int16;
 typedef int32_t      int32;
 typedef int64_t      int64;
 typedef uint8        byte;
-
+#include <stddef.h>
 typedef size_t       sizet;
 
-#define QLib_Lists
+#define QLib_Prefix         "\033[1;38;5;242m[\033[1;38;5;219mQLib\033[1;38;5;242m]"
+#define QLib_Prefix_Log     "\033[1;38;5;242m[\033[1;38;5;219mQLib   \033[1;38;5;246mLog  \033[1;38;5;242m]"
+#define QLib_Prefix_Warning "\033[1;38;5;242m[\033[1;38;5;219mQLib \033[1;38;5;184mWarning\033[1;38;5;242m]"
+#define QLib_Prefix_Error   "\033[1;38;5;242m[\033[1;38;5;219mQLib  \033[1;38;5;197mError \033[1;38;5;242m]"
+void QLib_Log(const char* format, ...)
+#ifdef QLib_Implementation // > QLib implementation >
+{
+	__builtin_va_list args;
+	__builtin_va_start(args, format);
+	printf(QLib_Prefix_Log " \033[1;38;5;246m");
+	vprintf(format, args);
+	printf("\033[0m\n");
+	__builtin_va_end(args);
+}
+#else
+;
+#endif // < QLib implementation <
+void __QLib_Warn(const uint line, const char* format, ...)
+#ifdef QLib_Implementation // > QLib implementation >
+{
+	__builtin_va_list args;
+	__builtin_va_start(args, format);
+	printf(QLib_Prefix_Warning "[\033[1;38;5;246m%03u\033[1;38;5;242m] \033[1;38;5;184m", line);
+	vprintf(format, args);
+	printf("\033[0m\n");
+	__builtin_va_end(args);
+}
+#else
+;
+#endif // < QLib implementation <
+#define QLib_Warn(format, ...) __QLib_Warn(__LINE__, format, ##__VA_ARGS__)
+void __QLib_Error(const uint line, const char* format, ...)
+#ifdef QLib_Implementation // > QLib implementation >
+{
+	__builtin_va_list args;
+	__builtin_va_start(args, format);
+	printf(QLib_Prefix_Error "[\033[1;38;5;246m%03u\033[1;38;5;242m] \033[1;38;5;197m", line);
+	vprintf(format, args);
+	printf("\033[0m\n");
+	__builtin_va_end(args);
+}
+#else
+;
+#endif // < QLib implementation <
+#define QLib_Error(format, ...) __QLib_Error(__LINE__, format, ##__VA_ARGS__)
+
+#define __ql_dtf___(x) #x
+#define __ql_dtf__(x) __ql_dtf___(x)
+#define QLib_Version_Major    0
+#define QLib_Version_Minor    1
+#define QLib_Version_Patch    0
+#define QLib_Version_Revision 0
+#define QLib_Version_Text \
+	__ql_dtf__(QLib_Version_Major) "." \
+	__ql_dtf__(QLib_Version_Minor) "." \
+	__ql_dtf__(QLib_Version_Patch) "." \
+	__ql_dtf__(QLib_Version_Revision)
+
 #ifdef QLib_Lists // > Lists >
 	/* QLib_List , QLib_List_Add , QLib_List_Get , QLib_List_Set , QLib_List_SetCapacity , QLib_List_GetCapacity
 	 * QLib_List_RemoveAt , QLib_List_Clear , QLib_List_Recreate , QLib_List_Free
@@ -92,7 +148,7 @@ typedef size_t       sizet;
 		self.length = 0;
 		self.data = (capacity > 0 && dataSize > 0) ? __ql_calloc__(capacity, dataSize) : NULL;
 		#ifdef QLib_Lists_Logs
-		_print("Created new list (ds:%zu;cap:%u;len:%u)", self.dataSize, self.capacity, self.length);
+		QLib_Log("Created new list (ds:%zu;cap:%u;len:%u)", self.dataSize, self.capacity, self.length);
 		#endif
 		return self;
 	}
@@ -113,7 +169,7 @@ typedef size_t       sizet;
 			if (!newData) return;
 			list->data = newData;
 			#ifdef QLib_Lists_Logs
-			_print("Changing list capacity from %u to %u", list->capacity, list->length + 1);
+			QLib_Log("Changing list capacity from %u to %u", list->capacity, list->length + 1);
 			#endif
 			list->capacity = list->length + 1;
 		}
@@ -158,7 +214,7 @@ typedef size_t       sizet;
 			list->capacity = 0;
 			list->length = 0;
 			#ifdef QLib_Lists_Logs
-			_print("List new capacity: %u", list->capacity);
+			QLib_Log("List new capacity: %u", list->capacity);
 			#endif
 			return;
 		}
@@ -169,7 +225,7 @@ typedef size_t       sizet;
 		list->capacity = newCapacity;
 		if (list->length > newCapacity) list->length = newCapacity;
 		#ifdef QLib_Lists_Logs
-		_print("List new capacity: %u", list->capacity);
+		QLib_Log("List new capacity: %u", list->capacity);
 		#endif
 	}
 	#else
@@ -209,8 +265,8 @@ typedef size_t       sizet;
 		}
 		list->length--;
 		#ifdef QLib_Lists_Logs
-		if (index < 0) _print("List element at index %u (%i) has been removed", fi, index);
-		else _print("List element at index %u has been removed", fi);
+		if (index < 0) QLib_Log("List element at index %u (%i) has been removed", fi, index);
+		else QLib_Log("List element at index %u has been removed", fi);
 		#endif
 	}
 	#else
@@ -223,7 +279,7 @@ typedef size_t       sizet;
 		if (!list) return;
 		list->length = 0;
 		#ifdef QLib_Lists_Logs
-		_print("List cleared (cap:%u;len:%u)", list->capacity, list->length);
+		QLib_Log("List cleared (cap:%u;len:%u)", list->capacity, list->length);
 		#endif
 	}
 	#else
@@ -235,7 +291,7 @@ typedef size_t       sizet;
 	{
 		if (!list || !newSize) return;
 		#ifdef QLib_Lists_Logs
-		_print("Recreating list from (ds:%zu;cap:%u;len:%u) to (ds:%zu;cap:%u;len:0)",
+		QLib_Log("Recreating list from (ds:%zu;cap:%u;len:%u) to (ds:%zu;cap:%u;len:0)",
 			list->dataSize, list->capacity, list->length, newSize, capacity);
 		#endif
 		list->length = 0;
@@ -252,10 +308,13 @@ typedef size_t       sizet;
 	#define __QLib_List_Recreate_2(n, t)       __QLib_List_Recreate_Init(n, t, 0)
 	#define __QLib_List_Recreate_3(n, t, c)    __QLib_List_Recreate_Init(n, t, (c))
 	#define QLib_List_Recreate(...) __QLib_Get_List_Macro(__VA_ARGS__, __QLib_List_Recreate_3, __QLib_List_Recreate_2)(__VA_ARGS__) // < List recreate <
-	void __QLib_List_Free(__QLib_Struct_List* list)
+	void __QLib_List_Free(__QLib_Struct_List* list) // > List free >
 	#ifdef QLib_Implementation // > QLib implementation >
 	{
 		if (!list) return;
+		#ifdef QLib_Lists_Logs
+		QLib_Log("List memory released (ds:%zu;cap:%u;len:%u)", list->dataSize, list->capacity, list->length);
+		#endif
 		list->dataSize = 0;
 		list->capacity = 0;
 		list->length = 0;
@@ -265,6 +324,6 @@ typedef size_t       sizet;
 	#else
 	;
 	#endif // < QLib implementation <
-	#define QLib_List_Free(n) __QLib_List_Free(&(n))
+	#define QLib_List_Free(n) __QLib_List_Free(&(n)) // < List free <
 #endif // < Lists <
 #endif // < QLib <
